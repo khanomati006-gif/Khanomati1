@@ -1,0 +1,31 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q LifeOS-Android.zip -d proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Tailwind
+        working-directory: proj
+        run: |
+          curl -fsSL https://cdn.tailwindcss.com -o app/src/main/assets/tailwind.js || true
+          if [ "$(wc -c < app/src/main/assets/tailwind.js 2>/dev/null || echo 0)" -gt 10000 ]; then
+            sed -i 's#https://cdn.tailwindcss.com#tailwind.js#' app/src/main/assets/index.html
+          else
+            rm -f app/src/main/assets/tailwind.js
+          fi
+      - name: Build
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-APK
+          path: proj/app/build/outputs/apk/debug/app-debug.apk
